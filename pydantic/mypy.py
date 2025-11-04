@@ -34,6 +34,7 @@ from mypy.nodes import (
     NameExpr,
     PassStmt,
     PlaceholderNode,
+    PluginFlags,
     RefExpr,
     Statement,
     StrExpr,
@@ -1327,25 +1328,14 @@ def add_method(
     # NOTE: we would like the plugin generated node to dominate, but we still
     # need to keep any existing definitions so they get semantically analyzed.
     if name in info.names:
-        # Get a nice unique name instead.
-        r_name = get_unique_redefinition_name(name, info.names)
-        info.names[r_name] = info.names[name]
+        sym = info.names[name]
+        if not sym.plugin_generated:
+            # plugin-generated nodes are most likely our own - overwrite them.
+            # Otherwise, get a nice unique name instead.
+            r_name = get_unique_redefinition_name(name, info.names)
+            info.names[r_name] = info.names[name]
 
-    # Add decorator for is_classmethod
-    # The dataclasses plugin claims this is unnecessary for classmethods, but not including it results in a
-    # signature incompatible with the superclass, which causes mypy errors to occur for every subclass of BaseModel.
-    if is_classmethod:
-        func.is_decorated = True
-        v = Var(name, func.type)
-        v.info = info
-        v._fullname = func._fullname
-        v.is_classmethod = True
-        dec = Decorator(func, [NameExpr('classmethod')], v)
-        dec.line = info.line
-        sym = SymbolTableNode(MDEF, dec)
-    else:
-        sym = SymbolTableNode(MDEF, func)
-    sym.plugin_generated = True
+    sym = SymbolTableNode(MDEF, func, plugin_generated=True, plugin_flags=PluginFlags(skip_override_checks=True))
     info.names[name] = sym
 
     info.defn.defs.body.append(func)

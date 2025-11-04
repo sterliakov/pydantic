@@ -106,6 +106,7 @@ cases: list[ParameterSet | tuple[str, str]] = [
         ('mypy-plugin.ini', 'frozen_field.py'),
         ('mypy-plugin.ini', 'plugin_optional_inheritance.py'),
         ('mypy-plugin.ini', 'generics.py'),
+        ('mypy-plugin.ini', 'generics_deferred.py'),
         ('mypy-plugin.ini', 'root_models.py'),
         ('mypy-plugin.ini', 'plugin_strict_fields.py'),
         ('mypy-plugin.ini', 'final_with_default.py'),
@@ -164,6 +165,7 @@ def test_mypy_results(config_filename: str, python_filename: str, request: pytes
         print(f'Comparing output with {output_path}')
     else:
         print(f'Comparing output with {input_path} (expecting no mypy errors)')
+        assert mypy_returncode == 0, f"Run was not successful, exit code: {mypy_returncode}"
 
     merged_output = merge_python_and_mypy_output(input_code, mypy_out)
 
